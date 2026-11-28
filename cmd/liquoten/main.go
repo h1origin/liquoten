@@ -98,6 +98,9 @@ func main() {
 		names = append(names, p.Name())
 	}
 	log.Printf("liquoten 启动：providers=[%s] 轮询间隔=%s 缓存目录=%s", strings.Join(names, ","), interval(cfg), *cacheDir)
+	// 首轮查询要等每个仍启用的 provider 都返回才重写 state.json。先把已停用的旧快照去掉，
+	// 这段时间里读缓存的一方（菜单栏、直接看 state.json）才不会继续看到已关闭的服务。
+	reconcileState(st, names)
 
 	base := interval(cfg)
 	every := func(p providers.Provider, failed bool) time.Duration {
@@ -360,6 +363,41 @@ func manageProviders(cmd string, args []string) error {
 		}
 	}
 	return config.SetProvider(*configPath, name, update)
+}
+
+// reconcileState 在慢查询开始前重写 state.json，只保留本次会轮询的 provider。
+// 没有旧文件、或快照里已经没有多余项时不写。
+func reconcileState(st *store.Store, enabled []string) {
+	prev, err := st.ReadState()
+	if err != nil {
+		return
+	}
+	kept, dropped := retainEnabled(prev, enabled)
+	if len(dropped) == 0 {
+		return
+	}
+	if err := st.WriteState(kept); err != nil {
+		log.Printf("写缓存失败: %v", err)
+		return
+	}
+	log.Printf("已从缓存移除未参与本轮轮询的 provider: %s", strings.Join(dropped, ","))
+}
+
+// retainEnabled 按 enabled 的名单过滤快照，保持原有顺序。
+func retainEnabled(prev []providers.Balance, enabled []string) (kept []providers.Balance, dropped []string) {
+	allow := make(map[string]struct{}, len(enabled))
+	for _, name := range enabled {
+		allow[name] = struct{}{}
+	}
+	kept = make([]providers.Balance, 0, len(prev))
+	for _, b := range prev {
+		if _, ok := allow[b.Provider]; ok {
+			kept = append(kept, b)
+			continue
+		}
+		dropped = append(dropped, b.Provider)
+	}
+	return kept, dropped
 }
 
 func buildProviders(cfg config.Config, dataDir string) []providers.Provider {

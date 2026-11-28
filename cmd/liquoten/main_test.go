@@ -11,6 +11,7 @@ import (
 
 	"github.com/h1origin/liquoten/internal/config"
 	"github.com/h1origin/liquoten/internal/providers"
+	"github.com/h1origin/liquoten/internal/store"
 )
 
 func TestManageProvidersAccessKeyMaintenance(t *testing.T) {
@@ -227,6 +228,67 @@ func TestNextIntervalRetriesFailuresAtBase(t *testing.T) {
 				t.Fatalf("nextInterval = %v, want %v", got, c.want)
 			}
 		})
+	}
+}
+
+func TestRetainEnabled(t *testing.T) {
+	prev := []providers.Balance{
+		{Provider: "codex", Sections: []providers.Section{{Name: "5-hour quota", UsedPct: 10}}},
+		{Provider: "claudecode", Sections: []providers.Section{{Name: "5-hour quota", UsedPct: 80}}},
+		{Provider: "qoder"},
+	}
+	kept, dropped := retainEnabled(prev, []string{"qoder", "codex"})
+	if len(kept) != 2 || kept[0].Provider != "codex" || kept[1].Provider != "qoder" || kept[0].Sections[0].UsedPct != 10 {
+		t.Fatalf("kept = %+v", kept)
+	}
+	if len(dropped) != 1 || dropped[0] != "claudecode" {
+		t.Fatalf("dropped = %v", dropped)
+	}
+
+	kept, dropped = retainEnabled(prev, []string{"codex", "claudecode", "qoder"})
+	if len(dropped) != 0 || len(kept) != len(prev) {
+		t.Fatalf("unchanged: kept=%v dropped=%v", kept, dropped)
+	}
+	kept, dropped = retainEnabled(prev, nil)
+	if len(kept) != 0 || len(dropped) != len(prev) {
+		t.Fatalf("drop all: kept=%d dropped=%v", len(kept), dropped)
+	}
+}
+
+func TestReconcileStateDropsDisabled(t *testing.T) {
+	dir := t.TempDir()
+	st := store.New(dir)
+	if err := st.WriteState([]providers.Balance{
+		{Provider: "codex", Sections: []providers.Section{{Name: "5-hour quota", UsedPct: 10}}},
+		{Provider: "claudecode", Sections: []providers.Section{{Name: "5-hour quota", UsedPct: 80}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	reconcileState(st, []string{"codex"})
+	out, err := st.ReadState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != 1 || out[0].Provider != "codex" || len(out[0].Sections) != 1 || out[0].Sections[0].UsedPct != 10 {
+		t.Fatalf("state = %+v", out)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reconcileState(st, []string{"codex"})
+	again, err := os.ReadFile(filepath.Join(dir, "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != string(again) {
+		t.Fatal("无变化时不应重写 state.json")
+	}
+
+	missing := t.TempDir()
+	reconcileState(store.New(missing), []string{"codex"})
+	if _, err := os.Stat(filepath.Join(missing, "state.json")); !os.IsNotExist(err) {
+		t.Fatalf("没有旧快照时不应创建 state.json: %v", err)
 	}
 }
 

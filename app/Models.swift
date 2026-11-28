@@ -92,7 +92,7 @@ enum HistoryReader {
 
 struct ProviderInfo: Decodable {
     let name: String
-    let enabled: Bool
+    var enabled: Bool
     var requiresApiKey = false
     var accessKeySource = ""
     var accessKeyMasked = ""
