@@ -133,9 +133,11 @@ struct DashboardView: View {
             if let err = b.error, !err.isEmpty {
                 ErrorCard(model: model, balance: b, message: err)
             } else {
-                let tibo = b.sections.filter { $0.name == "tibo-reset" }
-                let balances = b.sections.filter { $0.usedPct < 0 && $0.remaining >= 0 } + tibo
-                let quotas = b.sections.filter { !($0.usedPct < 0 && $0.remaining >= 0) && $0.name != "tibo-reset" }
+                // tibo-reset 只给通知用（used_pct=-1、remaining=-1），不画进卡片。
+                // 不排除的话会落进额度行，被当成「无限制」。
+                let sections = b.sections.filter { $0.name != "tibo-reset" }
+                let balances = sections.filter { $0.usedPct < 0 && $0.remaining >= 0 }
+                let quotas = sections.filter { !($0.usedPct < 0 && $0.remaining >= 0) }
                 ProviderHeader(provider: b.provider,
                                resets: quotas.filter { $0.name != "addon-credits" && ($0.resetAt ?? .distantPast) > model.now },
                                now: model.now)
@@ -265,11 +267,6 @@ enum Style {
     }
 
     static func extraText(_ section: SectionState) -> String {
-        if section.name == "tibo-reset" {
-            let f = DateFormatter()
-            f.dateFormat = "M/d HH:mm"
-            return "Tibo 上次提及重置 " + (section.resetAt.map(f.string) ?? "--")
-        }
         let value = section.remaining.formatted(.number.precision(.fractionLength(0...2)))
         if section.name.hasPrefix("subscription") {
             return "\(AppDelegate.sectionTitle(section.name)) \(value) 天"

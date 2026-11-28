@@ -99,7 +99,7 @@ Claude Code 会把订阅用量传给 [statusLine](https://code.claude.com/docs/e
 
 - **实时校正**：如果你用 ChatGPT 账号登录了 Codex，liquoten 还会每 30 分钟调用一次只读的用量接口来校正数据。这样即使几天没用 CLI，数字也是新的。
 - **重置卡**：每 6 小时查一次，最近一张离过期不到 12 小时会发通知提醒。
-- **Tibo 的重置推文**：每 15 分钟查一次 [willcodexresets.com](https://willcodexresets.com/api/docs) 的公开记录（收录 Codex 团队成员 Tibo（@thsottiaux）在 X 上暗示额度重置的推文）。每次最多等 5 秒，失败或超时 1 分钟后重试一次，再失败就跳过本轮。有新推文时发"潜在的额度重置"通知，Codex 卡片底部显示"Tibo 上次提及重置"的时间。这只是他个人的发言，不代表 OpenAI 官方。不会发送任何账号信息。
+- **Tibo 的重置推文**：每 15 分钟查一次 [willcodexresets.com](https://willcodexresets.com/api/docs) 的公开记录（收录 Codex 团队成员 Tibo（@thsottiaux）在 X 上暗示额度重置的推文）。每次最多等 5 秒，失败或超时 1 分钟后重试一次，再失败就跳过本轮。有新推文时发"潜在的额度重置"通知。这只是他个人的发言，不代表 OpenAI 官方。不会发送任何账号信息。
 - **重置卡到账**：账号里的重置卡张数增加时，发通知提醒新的重置卡已到账。
 - **登录凭据**：liquoten 只读取 `~/.codex/auth.json`，不会自己续期令牌，也不会使用你的重置卡。
 
