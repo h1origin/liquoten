@@ -1,6 +1,7 @@
 import SwiftUI
 
 final class DashboardModel: ObservableObject {
+    // state.json 原文。关掉的服务会在这里多留一会儿，界面用 visibleBalances。
     @Published var balances: [BalanceState] = []
     @Published var history: [String: [HistoryPoint]] = [:]
     @Published var loginItemEnabled = false
@@ -38,8 +39,16 @@ final class DashboardModel: ObservableObject {
         (order.firstIndex(of: name) ?? Int.max, name)
     }
 
+    // 服务列表还没读到，或读取失败得到空列表时，先原样展示，避免启动瞬间把卡片全部藏掉。
+    // 列表已知后按 enabled 过滤，关掉的服务不用等 daemon 重写 state.json。
+    var visibleBalances: [BalanceState] {
+        guard providersLoaded, !providers.isEmpty else { return balances }
+        let enabled = Set(providers.filter(\.enabled).map(\.name))
+        return balances.filter { enabled.contains($0.provider) }
+    }
+
     var orderedBalances: [BalanceState] {
-        balances.sorted { rank($0.provider) < rank($1.provider) }
+        visibleBalances.sorted { rank($0.provider) < rank($1.provider) }
     }
 
     var orderedProviders: [ProviderInfo] {
@@ -66,11 +75,11 @@ final class DashboardModel: ObservableObject {
     }
 
     var errorCount: Int {
-        balances.filter { !($0.error?.isEmpty ?? true) }.count
+        visibleBalances.filter { !($0.error?.isEmpty ?? true) }.count
     }
 
     var lastUpdated: Date? {
-        balances.compactMap(\.fetchedAt).max()
+        visibleBalances.compactMap(\.fetchedAt).max()
     }
 }
 
@@ -112,7 +121,7 @@ struct DashboardView: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
             }
-        } else if model.balances.isEmpty {
+        } else if model.visibleBalances.isEmpty {
             NoticeCard(icon: "hourglass", text: "等待首次查询…")
         } else {
             ForEach(model.orderedBalances, id: \.provider) { b in
@@ -328,7 +337,7 @@ struct HeaderView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Chip(text: "\(model.balances.count) 个服务")
+            Chip(text: "\(model.visibleBalances.count) 个服务")
             if let t = model.lastUpdated {
                 Chip(text: "更新于 " + t.formatted(date: .omitted, time: .shortened))
             }
@@ -689,7 +698,7 @@ struct FooterBar: View {
             .buttonStyle(.borderless)
 
             Menu {
-                ForEach(AppDelegate.consoles.filter { c in model.balances.contains { $0.provider == c.provider } }, id: \.provider) { c in
+                ForEach(AppDelegate.consoles.filter { c in model.visibleBalances.contains { $0.provider == c.provider } }, id: \.provider) { c in
                     Button(c.title) {
                         if let url = URL(string: c.url) { model.onOpenURL(url) }
                     }

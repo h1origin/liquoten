@@ -91,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard let button = statusItem.button else { return }
         let ordered = model.orderedBalances
         button.toolTip = Self.summaryTitle(ordered, daemonMissing: daemon.isMissing)
-        button.image = Self.statusImage(balances, badge: model.update != nil)
+        button.image = Self.statusImage(ordered, badge: model.update != nil)
         if let pct = Self.topAvailable(ordered) {
             button.attributedTitle = NSAttributedString(string: " \(pct)%", attributes: [
                 .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular),
@@ -340,8 +340,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func loadProviders() {
         daemon.listProviders { [weak self] list in
             guard let self else { return }
+            // 命令失败时是空列表。已经有列表就留着，避免一次读失败把刚关掉的卡片又放出来。
+            if list.isEmpty {
+                if !self.model.providersLoaded {
+                    self.model.providersLoaded = true
+                }
+                self.rebuildUI()
+                return
+            }
             self.model.providers = list
             self.model.providersLoaded = true
+            self.rebuildUI()
         }
     }
 
@@ -351,6 +360,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard enabled else {
             begin(name, "正在关闭…")
             daemon.disable(provider: name) { [weak self] failure in
+                if failure == nil { self?.applyEnabled(name, false) }
                 self?.finish(failure.map { ("关闭服务失败", $0) })
             }
             return
@@ -364,8 +374,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         begin(name, apiKey == nil ? "正在检查…" : "正在验证 API Key…")
         daemon.enable(provider: name, apiKey: apiKey) { [weak self] failure in
             guard let self else { return }
+            if failure == nil { self.applyEnabled(name, true) }
             self.finish(failure.map { (apiKey == nil ? "开启服务失败" : "API Key 验证失败", $0) })
         }
+    }
+
+    // 开关成功后先改内存里的 enabled，菜单栏和卡片不用等下一次 providers 命令。
+    private func applyEnabled(_ name: String, _ enabled: Bool) {
+        guard let i = model.providers.firstIndex(where: { $0.name == name }) else { return }
+        var next = model.providers
+        next[i].enabled = enabled
+        model.providers = next
+        rebuildUI()
     }
 
     private func begin(_ name: String, _ text: String) {
@@ -378,6 +398,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         begin(name, "正在验证 AccessKey…")
         daemon.setAccessKey(provider: name, id: id, secret: secret) { [weak self] failure in
             guard let self else { return completion(false) }
+            // 保存成功会同时启用该服务。
+            if failure == nil { self.applyEnabled(name, true) }
             self.finish(failure.map { ("AccessKey 验证失败", $0) })
             completion(failure == nil)
         }
