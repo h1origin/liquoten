@@ -98,6 +98,18 @@ struct DashboardView: View {
         }
     }
 
+    // 有已用百分比的是额度卡片；名字里带 quota 的无限额窗口也是。
+    // 既没有百分比也没有剩余量、只带一个时间的行（旧快照里可能还有）不展示。
+    private static func isQuotaSection(_ section: SectionState) -> Bool {
+        if section.usedPct >= 0 {
+            return true
+        }
+        if section.remaining >= 0 {
+            return false
+        }
+        return section.name.contains("quota")
+    }
+
     @ViewBuilder private var content: some View {
         if model.daemonMissing {
             NoticeCard(icon: "xmark.octagon", text: "daemon 缺失，请重新安装 liquoten.app")
@@ -133,9 +145,8 @@ struct DashboardView: View {
             if let err = b.error, !err.isEmpty {
                 ErrorCard(model: model, balance: b, message: err)
             } else {
-                let tibo = b.sections.filter { $0.name == "tibo-reset" }
-                let balances = b.sections.filter { $0.usedPct < 0 && $0.remaining >= 0 } + tibo
-                let quotas = b.sections.filter { !($0.usedPct < 0 && $0.remaining >= 0) && $0.name != "tibo-reset" }
+                let balances = b.sections.filter { $0.usedPct < 0 && $0.remaining >= 0 }
+                let quotas = b.sections.filter(Self.isQuotaSection)
                 ProviderHeader(provider: b.provider,
                                resets: quotas.filter { $0.name != "addon-credits" && ($0.resetAt ?? .distantPast) > model.now },
                                now: model.now)
@@ -265,11 +276,6 @@ enum Style {
     }
 
     static func extraText(_ section: SectionState) -> String {
-        if section.name == "tibo-reset" {
-            let f = DateFormatter()
-            f.dateFormat = "M/d HH:mm"
-            return "Tibo 上次提及重置 " + (section.resetAt.map(f.string) ?? "--")
-        }
         let value = section.remaining.formatted(.number.precision(.fractionLength(0...2)))
         if section.name.hasPrefix("subscription") {
             return "\(AppDelegate.sectionTitle(section.name)) \(value) 天"

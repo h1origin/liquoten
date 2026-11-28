@@ -457,50 +457,53 @@ func TestPruneExpiredAlertKeys(t *testing.T) {
 
 func itoa(v int64) string { return strconv.FormatInt(v, 10) }
 
-func TestTiboResetAlert(t *testing.T) {
+func TestLegacyTimestampStateDoesNotAlert(t *testing.T) {
 	dir := t.TempDir()
-	r := &recorder{}
 	now := time.Date(2026, 10, 28, 15, 0, 0, 0, time.Local)
+	legacy := "codex|retired-timestamp|" + itoa(now.Add(-8*24*time.Hour).Unix())
+	seed := map[string]bool{
+		legacy:                        true,
+		"codex|reset-credits-count|1": true,
+	}
+	data, err := json.Marshal(seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "alert-state.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	r := &recorder{}
 	e, err := New(nil, nil, dir, r.notify)
 	if err != nil {
 		t.Fatal(err)
 	}
 	e.now = func() time.Time { return now }
-	bal := func(at time.Time) providers.Balance {
-		return providers.Balance{
+	far := now.Add(30 * 24 * time.Hour)
+	check := func(count float64) {
+		t.Helper()
+		bal := providers.Balance{
 			Provider:  "codex",
 			FetchedAt: now,
-			Sections:  []providers.Section{{Name: "tibo-reset", UsedPct: -1, Remaining: -1, ResetAt: at}},
+			Sections: []providers.Section{
+				{Name: "retired-timestamp", UsedPct: -1, Remaining: -1, ResetAt: now.Add(-time.Hour)},
+				{Name: "reset-credits", UsedPct: -1, Remaining: count, ResetAt: far},
+			},
 		}
-	}
-
-	if err := e.Check([]providers.Balance{bal(now.Add(-25 * time.Hour))}); err != nil {
-		t.Fatal(err)
-	}
-	if len(r.fired) != 0 {
-		t.Fatalf("fired = %v, want none for posts older than 24h", r.fired)
-	}
-
-	recent := time.Date(2026, 10, 28, 10, 42, 0, 0, time.Local)
-	for range 2 {
-		if err := e.Check([]providers.Balance{bal(recent)}); err != nil {
+		if err := e.Check([]providers.Balance{bal}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if len(r.fired) != 1 || r.fired[0] != "潜在的 Codex 额度重置: Tibo 于 10:42 发推暗示 Codex 额度重置" {
-		t.Fatalf("fired = %v", r.fired)
+	check(1)
+	if len(r.fired) != 0 {
+		t.Fatalf("fired = %v, want none for a stale timestamp row or unchanged reset-credit count", r.fired)
 	}
-
-	e2, err := New(nil, nil, dir, r.notify)
-	if err != nil {
-		t.Fatal(err)
+	if !e.alerted[legacy] {
+		t.Fatal("legacy alert key should stay in state")
 	}
-	e2.now = func() time.Time { return now }
-	if err := e2.Check([]providers.Balance{bal(recent)}); err != nil {
-		t.Fatal(err)
-	}
-	if len(r.fired) != 1 {
-		t.Fatalf("fired = %v, want no repeat after restart", r.fired)
+	check(2)
+	if len(r.fired) != 1 || !strings.Contains(r.fired[0], "新的 Codex 重置卡") {
+		t.Fatalf("fired = %v, want reset-credit arrival to still notify", r.fired)
 	}
 }
 

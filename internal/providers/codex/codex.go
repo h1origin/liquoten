@@ -52,12 +52,6 @@ type Provider struct {
 	resetCredits       []resetCredit
 	resetCreditsLoaded bool
 	serverResetCount   *int
-	feedURL            string
-	lastTiboAttempt    time.Time
-	tiboRetryAt        time.Time
-	tiboTimeout        time.Duration
-	tibo               time.Time
-	tiboLoaded         bool
 }
 
 type cached struct {
@@ -108,9 +102,7 @@ type resetCredit struct {
 
 func init() {
 	providers.Register(Name, func(opts providers.Options) (providers.Provider, error) {
-		p := newProvider(DefaultHome(), opts.Timeout)
-		p.feedURL = tiboFeedURL
-		return p, nil
+		return newProvider(DefaultHome(), opts.Timeout), nil
 	})
 }
 
@@ -134,12 +126,11 @@ func newProvider(home string, timeout time.Duration) *Provider {
 		timeout = defaultTimeout
 	}
 	return &Provider{
-		home:        home,
-		now:         time.Now,
-		cache:       map[string]cached{},
-		timeout:     timeout,
-		baseURL:     defaultBaseURL,
-		tiboTimeout: tiboTimeout,
+		home:    home,
+		now:     time.Now,
+		cache:   map[string]cached{},
+		timeout: timeout,
+		baseURL: defaultBaseURL,
 	}
 }
 
@@ -148,8 +139,6 @@ func (p *Provider) Name() string { return Name }
 func (p *Provider) RefreshNow() {
 	p.lastUsageAttempt = time.Time{}
 	p.lastResetAttempt = time.Time{}
-	p.lastTiboAttempt = time.Time{}
-	p.tiboRetryAt = time.Time{}
 }
 
 func (p *Provider) Query(ctx context.Context) (providers.Balance, error) {
@@ -162,7 +151,6 @@ func (p *Provider) Query(ctx context.Context) (providers.Balance, error) {
 	}
 	p.refreshLiveUsage(ctx, now)
 	p.refreshResetCredits(ctx, now)
-	p.refreshTibo(ctx, now)
 
 	var rl *rateLimits
 	var ts time.Time
@@ -193,7 +181,6 @@ func (p *Provider) Query(ctx context.Context) (providers.Balance, error) {
 			ResetAt:   earliest,
 		})
 	}
-	bal.Sections = append(bal.Sections, p.tiboSections()...)
 	return bal, nil
 }
 

@@ -47,6 +47,35 @@ func TestWriteReadStateRoundTrip(t *testing.T) {
 	}
 }
 
+func TestReadStateKeepsTimestampOnlySection(t *testing.T) {
+	dir := t.TempDir()
+	at := time.Date(2026, 10, 28, 2, 42, 53, 0, time.UTC)
+	raw := []byte(`[
+  {
+    "provider": "codex",
+    "fetched_at": "2026-10-28T02:42:53Z",
+    "sections": [
+      {"name": "1-week quota", "used_pct": 6, "remaining": -1},
+      {"name": "retired-timestamp", "used_pct": -1, "remaining": -1, "reset_at": "2026-10-28T02:42:53Z"}
+    ]
+  }
+]`)
+	if err := os.WriteFile(filepath.Join(dir, "state.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := New(dir).ReadState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != 1 || len(out[0].Sections) != 2 {
+		t.Fatalf("ReadState = %+v", out)
+	}
+	got := out[0].Sections[1]
+	if got.Name != "retired-timestamp" || got.UsedPct != -1 || got.Remaining != -1 || !got.ResetAt.Equal(at) {
+		t.Fatalf("section = %+v", got)
+	}
+}
+
 func TestReadStateMissing(t *testing.T) {
 	s := New(t.TempDir())
 	if _, err := s.ReadState(); err == nil {

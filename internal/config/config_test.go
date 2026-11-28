@@ -91,6 +91,40 @@ access_key_secret = "secret-test"
 	}
 }
 
+func TestLoadIgnoresUnknownProviderFields(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	content := `
+poll_interval = "2m"
+
+[providers.codex]
+enabled = true
+feed_url = "https://example.invalid/retired"
+
+[retired]
+enabled = true
+
+[thresholds.codex]
+"retired-row" = 80.0
+`
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("未知字段不应导致加载失败: %v", err)
+	}
+	if cfg.PollInterval != 2*time.Minute {
+		t.Fatalf("PollInterval = %v", cfg.PollInterval)
+	}
+	pc := cfg.Providers["codex"]
+	if !pc.IsEnabled() {
+		t.Fatal("codex 应启用")
+	}
+	if got := cfg.Thresholds["codex"]["retired-row"]; got != 80 {
+		t.Fatalf("未知 section 阈值 = %v, want 80", got)
+	}
+}
+
 func TestAlertRemaining(t *testing.T) {
 	dir := t.TempDir()
 	for content, want := range map[string][]float64{
