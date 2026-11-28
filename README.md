@@ -91,7 +91,7 @@ Claude Code's status bar then shows something like `[Opus] 5h 23% · 周 41%`, a
 No setup needed. liquoten reads the latest usage from `~/.codex/sessions`.
 - **30-minute correction**: if you are signed in to Codex with ChatGPT, liquoten also calls the read-only usage endpoint every 30 minutes, so numbers stay current when you have not used the CLI for a while.
 - **Reset credits**: checked every 6 hours. You get a notification when one will expire within 12 hours.
-- **Tibo's reset posts**: every 15 minutes liquoten reads the public archive at [willcodexresets.com](https://willcodexresets.com/api/docs), which tracks posts on X by Tibo (@thsottiaux, a Codex team member) that hint at a usage reset. It waits at most 5 seconds, retries once after a minute on failure, then skips until the next round. A new post triggers a "possible reset" notification, and the Codex card shows when Tibo last mentioned a reset. These are one person's posts, not an official OpenAI notice. No account data is sent.
+- **Tibo's reset posts**: every 15 minutes liquoten reads the public archive at [willcodexresets.com](https://willcodexresets.com/api/docs), which tracks posts on X by Tibo (@thsottiaux, a Codex team member) that hint at a usage reset. It waits at most 5 seconds, retries once after a minute on failure, then skips until the next round. A new post triggers a "possible reset" notification. These are one person's posts, not an official OpenAI notice. No account data is sent.
 - **Reset credit arrival**: when the number of reset credits in your account goes up, you get a notification that a new one has arrived.
 - **Login**: liquoten only reads `~/.codex/auth.json`. It never refreshes tokens itself and never redeems reset credits.
 
