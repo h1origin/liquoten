@@ -140,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 parts.append("\(displayName(b.provider)) 出错")
                 continue
             }
-            let sections = b.sections.filter { $0.usedPct >= 0 }.map { "\(shortName($0.name)) 剩余 \(Int($0.availablePct.rounded()))%" }
+            let sections = visibleSections(b).filter { $0.usedPct >= 0 }.map { "\(shortName($0.name)) 剩余 \(Int($0.availablePct.rounded()))%" }
             if sections.isEmpty { continue }
             if balances.count > 1 {
                 parts.append("\(displayName(b.provider)) " + sections.joined(separator: " "))
@@ -156,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     // 排在最上面的服务中最紧张那一项的剩余百分比；该服务出错或没有百分比数据时不显示。
     static func topAvailable(_ ordered: [BalanceState]) -> Int? {
         guard let top = ordered.first, top.error?.isEmpty ?? true,
-              let available = top.sections.filter({ $0.usedPct >= 0 }).map(\.availablePct).min() else { return nil }
+              let available = visibleSections(top).filter({ $0.usedPct >= 0 }).map(\.availablePct).min() else { return nil }
         return Int(available.rounded())
     }
 
@@ -180,6 +180,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         ("qodercn", "打开 Qoder CN 官网", "https://qoder.com.cn"),
         ("antigravity", "打开 Antigravity", "https://antigravity.google/"),
     ]
+
+    // visibleSections 是卡片、菜单栏和水位要用的额度。tibo-reset 只给通知。
+    // Antigravity 只展示 Gemini，Claude/GPT 和 Argon 不画出来。
+    static func visibleSections(_ balance: BalanceState) -> [SectionState] {
+        balance.sections.filter { showsOnCard(balance.provider, $0.name) }
+    }
+
+    static func showsOnCard(_ provider: String, _ name: String) -> Bool {
+        if name == "tibo-reset" { return false }
+        if provider == "antigravity" { return name.hasPrefix("gemini ") }
+        return true
+    }
 
     // quotaKind 识别标准窗口名，以及「模型池 + 窗口」的额度名（如 gemini 5-hour quota）。
     static func quotaKind(_ name: String) -> String {
@@ -230,7 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     static func statusImage(_ balances: [BalanceState], badge: Bool = false) -> NSImage {
         let available = balances.filter { $0.error?.isEmpty ?? true }
-            .flatMap(\.sections).filter { $0.usedPct >= 0 }.map(\.availablePct).min()
+            .flatMap { visibleSections($0) }.filter { $0.usedPct >= 0 }.map(\.availablePct).min()
         guard let available else { return Gourd.menuBarImage(remaining: nil, tint: nil, badge: badge) }
         let tint: NSColor? = available < 20 ? .systemOrange : nil
         return Gourd.menuBarImage(remaining: available, tint: tint, badge: badge)

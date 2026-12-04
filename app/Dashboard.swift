@@ -142,9 +142,8 @@ struct DashboardView: View {
             if let err = b.error, !err.isEmpty {
                 ErrorCard(model: model, balance: b, message: err)
             } else {
-                // tibo-reset 只给通知用（used_pct=-1、remaining=-1），不画进卡片。
-                // 不排除的话会落进额度行，被当成「无限制」。
-                let sections = b.sections.filter { $0.name != "tibo-reset" }
+                // tibo-reset 只给通知。Antigravity 只留 Gemini 的 5 小时和每周窗口。
+                let sections = AppDelegate.visibleSections(b)
                 let balances = sections.filter { $0.usedPct < 0 && $0.remaining >= 0 }
                 let quotas = sections.filter { !($0.usedPct < 0 && $0.remaining >= 0) }
                 ProviderHeader(provider: b.provider,
@@ -230,7 +229,7 @@ enum Style {
         case "claudecode": return "需要打开 Claude Code，使用时更新用量"
         case "codex": return "读取 Codex 本地记录，无需配置"
         case "qoder", "qodercn": return "用 API Key 查询 Credits 用量"
-        case "antigravity": return "读取本机 Antigravity 登录，无需 API Key"
+        case "antigravity": return "请保持本机登录"
         default: return ""
         }
     }

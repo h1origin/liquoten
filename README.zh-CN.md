@@ -44,7 +44,7 @@ liquoten 在菜单栏用一滴水显示各个大模型套餐用了多少：剩�
 | **Claude Code**（Pro / Max） | 5 小时、每周额度 | Claude Code 的 statusLine 输入，由 `liquoten statusline` 落盘 | [加一行 statusLine 配置](#claude-code) |
 | **ChatGPT Codex** | 5 小时、每周额度，Credits 余额，重置卡 | 本地 `~/.codex/sessions` 日志，每 30 分钟用 Codex 登录状态调用实时接口校正一次 | 无需配置 |
 | **阿里云百炼** Token Plan | 5 小时 / 每周 / 月度额度（取决于套餐） | 签名调用阿里云 OpenAPI 换 token，再查控制台网关 | 在服务页填写 AccessKey |
-| **Google Antigravity** | Gemini、Claude/GPT、Argon 模型池各自的 5 小时和每周窗口（接口返回哪些就显示哪些） | 应用开着时读本机 language server；关掉时用已有的 macOS 登录调用 Cloud Code | 无需配置 |
+| **Google Antigravity** | Gemini 的 5 小时和每周额度 | 应用开着时读本机 language server；关掉时用已有的 macOS 登录调用 Cloud Code | 请保持本机登录 |
 | **Qoder / Qoder CN** | 本计费周期 Credits 用量、附加 Credits | 个人访问令牌查额度接口 | 在服务页填写令牌 |
 
 ## 🚀 安装
@@ -110,7 +110,7 @@ Claude Code 会把订阅用量传给 [statusLine](https://code.claude.com/docs/e
 
 - **应用开着**：daemon 读取 `~/.gemini/antigravity/daemon/hub_<port>.json`，向本机 language server 请求 `RetrieveUserQuotaSummary`。这个请求不出本机。摘要里没有额度桶时，再退到 `GetUserStatus`；这条回退通常只有 5 小时窗口，周窗口可能不全。
 - **应用关着**：钥匙串里的访问令牌还有效时，liquoten 先调用 Cloud Code 的 `loadCodeAssist`（`ideType` 为 `ANTIGRAVITY`）拿到项目，再向 `daily-cloudcode-pa.googleapis.com` 请求 `retrieveUserQuotaSummary`。令牌过期时，最多运行一次 `agy models`（输出直接丢弃），让官方客户端自己更新钥匙串。如果跑不了，请打开 Antigravity 或运行 `agy` 重新登录。
-- **卡片上显示什么**：Gemini、Claude/GPT、Argon 分成不同的模型池。每个池在接口返回了对应桶时，分别显示 5 小时窗口和每周窗口。只有周额度的套餐不会被补一条假的 5 小时进度。会话 transcript 不参与计算：里面只有 token 计数，没有剩余额度，也看不到其他设备。
+- **卡片上显示什么**：Gemini 的 5 小时和每周窗口，接口返回了才显示。Claude/GPT 和 Argon 不显示。只有周额度的 Gemini 套餐不会被补一条假的 5 小时进度。会话 transcript 不参与计算：里面只有 token 计数，没有剩余额度，也看不到其他设备。
 
 ### 阿里云百炼
 

@@ -95,26 +95,38 @@ func (p *Provider) Query(ctx context.Context) (providers.Balance, error) {
 	bal := providers.Balance{Provider: Name, FetchedAt: now}
 
 	localSecs, localErr := p.localQuota(ctx, now)
-	if len(localSecs) > 0 {
+	if shown := geminiSections(localSecs); len(shown) > 0 {
 		// 本机结果比 Cloud Code 缓存新；应用关掉后下一轮再向云端要。
 		p.cloudAt = time.Time{}
 		p.cloudSections = nil
-		bal.Sections = localSecs
+		bal.Sections = shown
 		return bal, nil
 	}
 	if secs, fetched, ok := p.cachedCloud(now); ok {
-		bal.Sections = secs
-		bal.FetchedAt = fetched
-		return bal, nil
+		if shown := geminiSections(secs); len(shown) > 0 {
+			bal.Sections = shown
+			bal.FetchedAt = fetched
+			return bal, nil
+		}
 	}
 	secs, err := p.fetchCloud(ctx, now)
 	if err != nil {
+		if len(localSecs) > 0 && errors.Is(err, errNoLogin) {
+			return bal, errNoGemini
+		}
 		if errors.Is(err, errNoLogin) && localErr != nil {
 			return bal, localErr
 		}
 		return bal, err
 	}
-	bal.Sections = secs
+	shown := geminiSections(secs)
+	if len(shown) == 0 {
+		p.cloudAt = time.Time{}
+		p.cloudSections = nil
+		return bal, errNoGemini
+	}
+	p.cloudSections = shown
+	bal.Sections = shown
 	return bal, nil
 }
 

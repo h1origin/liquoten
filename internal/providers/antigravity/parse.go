@@ -213,6 +213,24 @@ func ordered(byName map[string]providers.Section) []providers.Section {
 	return out
 }
 
+// geminiSections 只保留 Gemini 池。Claude/GPT 与 Argon 仍会从接口里解析出来，
+// 但不写入卡片：菜单栏只展示 Gemini 的 5 小时和每周窗口。
+func geminiSections(in []providers.Section) []providers.Section {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]providers.Section, 0, len(in))
+	for _, s := range in {
+		if strings.HasPrefix(s.Name, "gemini ") {
+			out = append(out, s)
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
 func sectionOrder(name string) int {
 	pool := 3
 	switch {

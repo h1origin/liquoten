@@ -29,9 +29,10 @@ const (
 )
 
 var (
-	errNoLogin = errors.New("没有 Antigravity 登录凭据，请先打开 Antigravity 或运行 agy 登录")
-	errExpired = errors.New("Antigravity 登录已过期，请打开 Antigravity 或运行 agy 重新登录")
-	errAuth    = errors.New("unauthorized")
+	errNoLogin  = errors.New("没有 Antigravity 登录凭据，请先打开 Antigravity 或运行 agy 登录")
+	errExpired  = errors.New("Antigravity 登录已过期，请打开 Antigravity 或运行 agy 重新登录")
+	errNoGemini = errors.New("没有 Gemini 额度数据")
+	errAuth     = errors.New("unauthorized")
 )
 
 type cloudClient struct {

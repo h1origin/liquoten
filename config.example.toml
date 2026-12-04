@@ -39,15 +39,13 @@ enabled = true
 # "1-week quota" = 90.0
 
 # Google Antigravity 订阅。应用开着时读本机 language server 的额度摘要；
-# 关掉时用钥匙串里已有的登录调用 Cloud Code。不需要 API Key，也不读
-# ~/.gemini/oauth_creds.json。卡片按模型池区分 5 小时和每周窗口。
+# 关掉时用钥匙串里已有的登录调用 Cloud Code。请保持本机登录。不读
+# ~/.gemini/oauth_creds.json。卡片只显示 Gemini 的 5 小时和每周窗口。
 # [providers.antigravity]
 #
 # [thresholds.antigravity]
 # "gemini 5-hour quota" = 80.0
 # "gemini 1-week quota" = 90.0
-# "claude 5-hour quota" = 80.0
-# "claude 1-week quota" = 90.0
 
 # Qoder（qoder）/ Qoder CN（qodercn）：用个人访问令牌查询本计费周期 Credits。
 # 在 App“服务”页打开开关时弹窗填写并验证，关闭时从本文件删除 api_key。

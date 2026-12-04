@@ -37,7 +37,7 @@ liquoten shows how much of each LLM plan you have used as a water droplet in the
 | **Claude Code** (Pro / Max) | 5-hour and weekly usage | Claude Code's `statusLine` input, saved by `liquoten statusline` | [Add a statusLine command](#claude-code) |
 | **ChatGPT Codex** | 5-hour and weekly usage, credits, reset credits | Local `~/.codex/sessions` logs, corrected every 30 minutes against the live usage endpoint with Codex's own login | None |
 | **Alibaba Cloud Bailian** Token Plan | 5-hour / weekly / monthly usage (depends on plan) | Signed Alibaba Cloud OpenAPI call + console gateway | Enter an AccessKey in the Services page |
-| **Google Antigravity** | Gemini, Claude/GPT, and Argon pools, each with a 5-hour and/or weekly window when the API returns it | Local language server while Antigravity is open; otherwise Cloud Code with the existing macOS login | None |
+| **Google Antigravity** | Gemini 5-hour and weekly usage | Local language server while Antigravity is open; otherwise Cloud Code with the existing macOS login | Stay signed in on this Mac |
 | **Qoder / Qoder CN** | Credits used this billing cycle and add-on credits | Personal access token → quota API | Enter a token in the Services page |
 
 ## 🚀 Installation
@@ -102,7 +102,7 @@ No API key. liquoten reuses the Google login that Antigravity or `agy` already s
 
 - **App open**: the daemon reads `~/.gemini/antigravity/daemon/hub_<port>.json` and asks the local language server for `RetrieveUserQuotaSummary`. That request stays on the machine. If the summary has no buckets, it falls back to `GetUserStatus`, which may only include the 5-hour pools.
 - **App closed**: when the keychain access token is still valid, liquoten calls Cloud Code `loadCodeAssist` (`ideType` `ANTIGRAVITY`) and then `retrieveUserQuotaSummary` on `daily-cloudcode-pa.googleapis.com`. An expired token is refreshed once by running `agy models` (output discarded) so the official client can renew its own keychain item. If that cannot run, open Antigravity or run `agy` and sign in again.
-- **On the card**: Gemini, Claude/GPT, and Argon are separate pools. Each pool shows a 5-hour window and a weekly window when the response includes that bucket. A weekly-only plan does not get an invented 5-hour bar. Session transcripts are not used: they have token counts, not remaining quota, and they miss other devices.
+- **On the card**: Gemini 5-hour and weekly windows, when the response includes those buckets. Claude/GPT and Argon pools are not shown. A weekly-only Gemini plan does not get an invented 5-hour bar. Session transcripts are not used: they have token counts, not remaining quota, and they miss other devices.
 
 ### Alibaba Cloud Bailian
 
