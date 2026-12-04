@@ -58,6 +58,10 @@ func TestParseSummaryFixture(t *testing.T) {
 			t.Fatalf("section[%d] used = %v, want %v", i, got[i].UsedPct, want[i].UsedPct)
 		}
 	}
+	shown := geminiSections(got)
+	if len(shown) != 2 || shown[0].Name != "gemini 5-hour quota" || shown[1].Name != "gemini 1-week quota" {
+		t.Fatalf("card sections = %+v", shown)
+	}
 }
 
 func TestParseSnakeAndWrappedSummary(t *testing.T) {
@@ -119,6 +123,10 @@ func TestParseUserStatusFixture(t *testing.T) {
 	if got[2].Name != "argon 1-week quota" || got[2].UsedPct != 40 {
 		t.Fatalf("argon = %+v", got[2])
 	}
+	shown := geminiSections(got)
+	if len(shown) != 1 || shown[0].Name != "gemini 5-hour quota" || shown[0].UsedPct != 60 {
+		t.Fatalf("card sections = %+v", shown)
+	}
 }
 
 func TestWeeklyOnlySummary(t *testing.T) {
@@ -129,6 +137,10 @@ func TestWeeklyOnlySummary(t *testing.T) {
 	got, err := parseSummary(raw, fixedNow())
 	if err != nil || len(got) != 2 || got[0].Name != "gemini 1-week quota" || got[1].Name != "claude 1-week quota" {
 		t.Fatalf("weekly only = %+v %v", got, err)
+	}
+	shown := geminiSections(got)
+	if len(shown) != 1 || shown[0].Name != "gemini 1-week quota" {
+		t.Fatalf("card sections = %+v", shown)
 	}
 }
 
@@ -170,9 +182,13 @@ func TestLocalSummaryPreferredOverCloudAndUserStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(bal.Sections) != 5 || bal.Sections[0].Name != "gemini 5-hour quota" || bal.Sections[2].Name != "claude 5-hour quota" {
+	if len(bal.Sections) != 2 || bal.Sections[0].Name != "gemini 5-hour quota" || bal.Sections[1].Name != "gemini 1-week quota" {
 		t.Fatalf("sections = %+v", bal.Sections)
 	}
+	if !bal.Sections[0].ResetAt.Equal(time.Date(2026, 12, 4, 8, 0, 0, 0, time.UTC)) || !bal.Sections[1].ResetAt.Equal(time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("gemini reset times = %+v", bal.Sections)
+	}
+	assertGeminiOnly(t, bal.Sections)
 	if statusCalls != 0 || cloudCalls != 0 {
 		t.Fatalf("status calls = %d, cloud calls = %d", statusCalls, cloudCalls)
 	}
@@ -200,9 +216,10 @@ func TestLocalFallsBackToUserStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(bal.Sections) != 3 || bal.Sections[0].Name != "gemini 5-hour quota" {
+	if len(bal.Sections) != 1 || bal.Sections[0].Name != "gemini 5-hour quota" || bal.Sections[0].UsedPct != 60 {
 		t.Fatalf("sections = %+v", bal.Sections)
 	}
+	assertGeminiOnly(t, bal.Sections)
 }
 
 func TestLocalUnauthorizedFallsBackToCloud(t *testing.T) {
@@ -361,9 +378,10 @@ func TestClosedAppUsesCloudCode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !sawLoad || !sawSummary || len(bal.Sections) != 5 {
+	if !sawLoad || !sawSummary || len(bal.Sections) != 2 || bal.Sections[0].Name != "gemini 5-hour quota" || bal.Sections[1].Name != "gemini 1-week quota" {
 		t.Fatalf("load=%v summary=%v sections=%+v", sawLoad, sawSummary, bal.Sections)
 	}
+	assertGeminiOnly(t, bal.Sections)
 	if _, err := os.ReadFile(filepath.Join(home, ".gemini", "oauth_creds.json")); err != nil {
 		t.Fatal(err)
 	}
@@ -428,15 +446,24 @@ func TestCloudKeepsDailyBuckets(t *testing.T) {
 	p := testProvider(t, t.TempDir())
 	p.baseURLs = []string{daily.URL, prod.URL}
 	p.readLogin = func() (string, time.Time, error) { return "ya29.cloud-token", time.Time{}, nil }
-	bal, err := p.Query(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(bal.Sections) != 1 || bal.Sections[0].Name != "claude 5-hour quota" || bal.Sections[0].UsedPct != 75 {
-		t.Fatalf("sections = %+v", bal.Sections)
+	_, err := p.Query(context.Background())
+	if !errors.Is(err, errNoGemini) {
+		t.Fatalf("err = %v, want no Gemini quota", err)
 	}
 	if prodSummary != 0 {
 		t.Fatalf("production summary calls = %d", prodSummary)
+	}
+}
+
+func assertGeminiOnly(t *testing.T, sections []providers.Section) {
+	t.Helper()
+	if len(sections) == 0 {
+		t.Fatal("expected Gemini sections")
+	}
+	for _, s := range sections {
+		if !strings.HasPrefix(s.Name, "gemini ") {
+			t.Fatalf("section %q should not be shown: %+v", s.Name, sections)
+		}
 	}
 }
 
