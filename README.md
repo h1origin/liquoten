@@ -22,7 +22,7 @@ liquoten shows how much of each LLM plan you have used as a water droplet in the
 
 ## ✨ Features
 
-- **Everything in one place**: Claude Code, ChatGPT Codex, Alibaba Cloud Bailian (Model Studio) Token Plan and Qoder all appear in one panel.
+- **Everything in one place**: Claude Code, ChatGPT Codex, Google Antigravity, Alibaba Cloud Bailian (Model Studio) Token Plan and Qoder all appear in one panel.
 - **At-a-glance menu bar**: the droplet's water level and color (blue → orange → red) follow your tightest quota, with the remaining percentage shown next to it.
 - **Trends**: each quota card has a usage chart (per-minute for 5-hour windows, per-day for weekly and monthly windows) and a reset countdown.
 - **Notifications**: you get a macOS notification when a quota drops below 50% and 20% remaining (configurable), when a provider keeps failing, when a Codex reset credit is about to expire, when Tibo posts about a Codex reset, and when a new reset credit arrives.
@@ -37,6 +37,7 @@ liquoten shows how much of each LLM plan you have used as a water droplet in the
 | **Claude Code** (Pro / Max) | 5-hour and weekly usage | Claude Code's `statusLine` input, saved by `liquoten statusline` | [Add a statusLine command](#claude-code) |
 | **ChatGPT Codex** | 5-hour and weekly usage, credits, reset credits | Local `~/.codex/sessions` logs, corrected every 30 minutes against the live usage endpoint with Codex's own login | None |
 | **Alibaba Cloud Bailian** Token Plan | 5-hour / weekly / monthly usage (depends on plan) | Signed Alibaba Cloud OpenAPI call + console gateway | Enter an AccessKey in the Services page |
+| **Google Antigravity** | Gemini, Claude/GPT, and Argon pools, each with a 5-hour and/or weekly window when the API returns it | Local language server while Antigravity is open; otherwise Cloud Code with the existing macOS login | None |
 | **Qoder / Qoder CN** | Credits used this billing cycle and add-on credits | Personal access token → quota API | Enter a token in the Services page |
 
 ## 🚀 Installation
@@ -95,6 +96,14 @@ No setup needed. liquoten reads the latest usage from `~/.codex/sessions`.
 - **Reset credit arrival**: when the number of reset credits in your account goes up, you get a notification that a new one has arrived.
 - **Login**: liquoten only reads `~/.codex/auth.json`. It never refreshes tokens itself and never redeems reset credits.
 
+### Antigravity
+
+No API key. liquoten reuses the Google login that Antigravity or `agy` already stored in the macOS keychain (Keychain service `gemini`, account `antigravity`). It does not read `~/.gemini/oauth_creds.json`, and it does not start a new sign-in.
+
+- **App open**: the daemon reads `~/.gemini/antigravity/daemon/hub_<port>.json` and asks the local language server for `RetrieveUserQuotaSummary`. That request stays on the machine. If the summary has no buckets, it falls back to `GetUserStatus`, which may only include the 5-hour pools.
+- **App closed**: when the keychain access token is still valid, liquoten calls Cloud Code `loadCodeAssist` (`ideType` `ANTIGRAVITY`) and then `retrieveUserQuotaSummary` on `daily-cloudcode-pa.googleapis.com`. An expired token is refreshed once by running `agy models` (output discarded) so the official client can renew its own keychain item. If that cannot run, open Antigravity or run `agy` and sign in again.
+- **On the card**: Gemini, Claude/GPT, and Argon are separate pools. Each pool shows a 5-hour window and a weekly window when the response includes that bucket. A weekly-only plan does not get an invented 5-hour bar. Session transcripts are not used: they have token counts, not remaining quota, and they miss other devices.
+
 ### Alibaba Cloud Bailian
 
 Enter an AccessKey ID and Secret on the Bailian row in **Services**. liquoten checks the key once before saving it.
@@ -121,6 +130,7 @@ notify = "app"                    # or "osascript" when running without the app
 | `LIQUOTEN_CONFIG` | Config file path (default `~/.config/liquoten/config.toml`) |
 | `LIQUOTEN_CACHE_DIR` | Cache directory (default `~/.cache/liquoten`) |
 | `CODEX_HOME` | Codex data directory (default `~/.codex`) |
+| `ANTIGRAVITY_CLI_PATH` | `agy` binary used to renew an expired Antigravity login (optional; default is `PATH`, then `~/.gemini/bin/agy`) |
 
 ## 🔧 How it works
 
@@ -173,7 +183,7 @@ Enter the key on the Services page. If it is rejected with `NotAuthorised`, gran
 <details>
 <summary><b>Numbers differ from the provider's console</b></summary>
 
-There can be up to one poll interval of delay. Claude Code data updates only while Claude Code is in use. Codex is corrected against the live data every 30 minutes.
+There can be up to one poll interval of delay. Claude Code data updates only while Claude Code is in use. Codex is corrected against the live data every 30 minutes. With Antigravity closed, Cloud Code is queried at most every 5 minutes; with it open, the local language server is queried on each poll.
 </details>
 
 <details>

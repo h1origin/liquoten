@@ -1,0 +1,28 @@
+{
+  "groups": [
+    {
+      "display_name": "Gemini Models",
+      "buckets": [
+        {
+          "bucket_id": "gemini-5h",
+          "display_name": "Five Hour Limit",
+          "window": "5h",
+          "remaining_fraction": 0.5,
+          "reset_time": "2026-12-04T08:00:00Z"
+        }
+      ]
+    },
+    {
+      "display_name": "Claude and GPT models",
+      "buckets": [
+        {
+          "bucket_id": "3p-weekly",
+          "display_name": "Weekly Limit",
+          "window": "weekly",
+          "remaining_fraction": 0.2,
+          "reset_time": "2026-12-10T00:00:00Z"
+        }
+      ]
+    }
+  ]
+}

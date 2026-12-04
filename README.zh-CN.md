@@ -22,7 +22,7 @@ liquoten 在菜单栏用一滴水显示各个大模型套餐用了多少：剩�
 
 ## ✨ 功能
 
-- **统一查看**：Claude Code、ChatGPT Codex、阿里云百炼 Token Plan、Qoder 的额度都在同一个面板里。
+- **统一查看**：Claude Code、ChatGPT Codex、Google Antigravity、阿里云百炼 Token Plan、Qoder 的额度都在同一个面板里。
 - **菜单栏一眼可见**：水位和颜色跟随最紧张的那一项额度，颜色从蓝变橙再变红，旁边显示剩余百分比。
 - **走势图**：每张额度卡片都有用量走势和重置倒计时。5 小时额度按分钟画，每周和月度额度按天画。
 - **系统通知**：
@@ -44,6 +44,7 @@ liquoten 在菜单栏用一滴水显示各个大模型套餐用了多少：剩�
 | **Claude Code**（Pro / Max） | 5 小时、每周额度 | Claude Code 的 statusLine 输入，由 `liquoten statusline` 落盘 | [加一行 statusLine 配置](#claude-code) |
 | **ChatGPT Codex** | 5 小时、每周额度，Credits 余额，重置卡 | 本地 `~/.codex/sessions` 日志，每 30 分钟用 Codex 登录状态调用实时接口校正一次 | 无需配置 |
 | **阿里云百炼** Token Plan | 5 小时 / 每周 / 月度额度（取决于套餐） | 签名调用阿里云 OpenAPI 换 token，再查控制台网关 | 在服务页填写 AccessKey |
+| **Google Antigravity** | Gemini、Claude/GPT、Argon 模型池各自的 5 小时和每周窗口（接口返回哪些就显示哪些） | 应用开着时读本机 language server；关掉时用已有的 macOS 登录调用 Cloud Code | 无需配置 |
 | **Qoder / Qoder CN** | 本计费周期 Credits 用量、附加 Credits | 个人访问令牌查额度接口 | 在服务页填写令牌 |
 
 ## 🚀 安装
@@ -103,6 +104,14 @@ Claude Code 会把订阅用量传给 [statusLine](https://code.claude.com/docs/e
 - **重置卡到账**：账号里的重置卡张数增加时，发通知提醒新的重置卡已到账。
 - **登录凭据**：liquoten 只读取 `~/.codex/auth.json`，不会自己续期令牌，也不会使用你的重置卡。
 
+### Antigravity
+
+不需要 API Key。liquoten 复用 Antigravity 或 `agy` 已经写进 macOS 钥匙串的 Google 登录（服务名 `gemini`，账户名 `antigravity`）。它不读 `~/.gemini/oauth_creds.json`，也不会另外发起一次登录。
+
+- **应用开着**：daemon 读取 `~/.gemini/antigravity/daemon/hub_<port>.json`，向本机 language server 请求 `RetrieveUserQuotaSummary`。这个请求不出本机。摘要里没有额度桶时，再退到 `GetUserStatus`；这条回退通常只有 5 小时窗口，周窗口可能不全。
+- **应用关着**：钥匙串里的访问令牌还有效时，liquoten 先调用 Cloud Code 的 `loadCodeAssist`（`ideType` 为 `ANTIGRAVITY`）拿到项目，再向 `daily-cloudcode-pa.googleapis.com` 请求 `retrieveUserQuotaSummary`。令牌过期时，最多运行一次 `agy models`（输出直接丢弃），让官方客户端自己更新钥匙串。如果跑不了，请打开 Antigravity 或运行 `agy` 重新登录。
+- **卡片上显示什么**：Gemini、Claude/GPT、Argon 分成不同的模型池。每个池在接口返回了对应桶时，分别显示 5 小时窗口和每周窗口。只有周额度的套餐不会被补一条假的 5 小时进度。会话 transcript 不参与计算：里面只有 token 计数，没有剩余额度，也看不到其他设备。
+
 ### 阿里云百炼
 
 在「服务」页百炼那一行填写 AccessKey ID 和 Secret，保存前会实际查询一次来验证。
@@ -130,6 +139,7 @@ notify = "app"                    # 不运行 App 时改为 "osascript"
 | `LIQUOTEN_CONFIG` | 配置文件路径（默认 `~/.config/liquoten/config.toml`） |
 | `LIQUOTEN_CACHE_DIR` | 缓存目录（默认 `~/.cache/liquoten`） |
 | `CODEX_HOME` | Codex 数据目录（默认 `~/.codex`） |
+| `ANTIGRAVITY_CLI_PATH` | 用来续期过期 Antigravity 登录的 `agy` 可执行文件（可选；默认先查 `PATH`，再查 `~/.gemini/bin/agy`） |
 
 ## 🔧 工作原理
 
@@ -190,6 +200,7 @@ liquoten statusline                    # Claude Code 的 statusLine 命令
 - 最多有一个轮询间隔的延迟。
 - Claude Code 的数据只在使用时更新。
 - Codex 每 30 分钟至少用实时数据校正一次。
+- Antigravity 关着时，Cloud Code 最多每 5 分钟查一次；开着时，每轮轮询都读本机 language server。
 </details>
 
 <details>

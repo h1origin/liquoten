@@ -1,0 +1,64 @@
+{
+  "groups": [
+    {
+      "displayName": "Gemini Models",
+      "description": "Models within this group: Gemini Flash, Gemini Pro",
+      "buckets": [
+        {
+          "bucketId": "gemini-5h",
+          "displayName": "Five Hour Limit",
+          "window": "5h",
+          "remainingFraction": 0.8,
+          "resetTime": "2026-12-04T08:00:00Z"
+        },
+        {
+          "bucketId": "gemini-weekly",
+          "displayName": "Weekly Limit",
+          "window": "weekly",
+          "remainingFraction": 0.95554763,
+          "resetTime": "2026-12-08T00:00:00Z"
+        },
+        {
+          "bucketId": "gemini-weekly-disabled",
+          "displayName": "Weekly Limit",
+          "window": "weekly",
+          "remainingFraction": 0,
+          "resetTime": "2026-12-08T00:00:00Z",
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "displayName": "Claude and GPT models",
+      "description": "Models within this group: Claude Opus, Claude Sonnet, GPT-OSS",
+      "buckets": [
+        {
+          "bucketId": "3p-5h",
+          "displayName": "Five Hour Limit",
+          "window": "5h",
+          "remainingFraction": 0.25,
+          "resetTime": "2026-12-04T09:30:00Z"
+        },
+        {
+          "bucketId": "3p-weekly",
+          "displayName": "Weekly Limit",
+          "window": "weekly",
+          "remainingFraction": 1,
+          "resetTime": "2026-12-10T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "displayName": "Gemini 4 Argon",
+      "buckets": [
+        {
+          "bucketId": "argon-weekly",
+          "displayName": "Weekly Limit",
+          "window": "weekly",
+          "remainingFraction": 0.4,
+          "resetTime": "2026-12-09T00:00:00Z"
+        }
+      ]
+    }
+  ]
+}

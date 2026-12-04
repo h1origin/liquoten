@@ -26,7 +26,8 @@ import (
 	"github.com/h1origin/liquoten/internal/alert"
 	"github.com/h1origin/liquoten/internal/config"
 	"github.com/h1origin/liquoten/internal/providers"
-	_ "github.com/h1origin/liquoten/internal/providers/bailian" // 注册 provider
+	_ "github.com/h1origin/liquoten/internal/providers/antigravity" // 注册 provider
+	_ "github.com/h1origin/liquoten/internal/providers/bailian"     // 注册 provider
 	"github.com/h1origin/liquoten/internal/providers/claudecode"
 	_ "github.com/h1origin/liquoten/internal/providers/codex"
 	_ "github.com/h1origin/liquoten/internal/providers/qoder"
