@@ -38,9 +38,10 @@ enabled = true
 # "5-hour quota" = 80.0
 # "1-week quota" = 90.0
 
-# Google Antigravity 订阅。应用开着时读本机 language server 的额度摘要；
-# 关掉时用钥匙串里已有的登录调用 Cloud Code。请保持本机登录。不读
-# ~/.gemini/oauth_creds.json。卡片只显示 Gemini 的 5 小时和每周窗口。
+# Google Antigravity 订阅。成功时大约每 15 分钟查一次（带 ±10% 抖动），
+# 不跟上面的 poll_interval。应用开着时读本机 language server；关掉时用钥匙串里
+# 已有的登录调用 Cloud Code。请保持本机登录。不读 ~/.gemini/oauth_creds.json。
+# 卡片只显示 Gemini 的 5 小时和每周窗口。
 # [providers.antigravity]
 #
 # [thresholds.antigravity]

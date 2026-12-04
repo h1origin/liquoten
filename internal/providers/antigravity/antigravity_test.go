@@ -582,6 +582,14 @@ func TestParseLoginKeyring(t *testing.T) {
 	}
 }
 
+func TestPollInterval(t *testing.T) {
+	p := New(t.TempDir(), providers.Options{})
+	if got := p.PollInterval(); got != 15*time.Minute {
+		t.Fatalf("PollInterval = %v, want 15m", got)
+	}
+	var _ providers.Scheduled = p
+}
+
 func TestRegisteredWithoutAPIKey(t *testing.T) {
 	p, err := providers.New(Name, providers.Options{})
 	if err != nil || p.Name() != Name {
