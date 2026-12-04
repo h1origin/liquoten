@@ -167,6 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         case "codex": return "Codex"
         case "qoder": return "Qoder"
         case "qodercn": return "Qoder CN"
+        case "antigravity": return "Antigravity"
         default: return provider
         }
     }
@@ -177,27 +178,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         ("codex", "打开 Codex 用量页", "https://chatgpt.com/codex/settings/usage"),
         ("qoder", "打开 Qoder 官网", "https://qoder.com"),
         ("qodercn", "打开 Qoder CN 官网", "https://qoder.com.cn"),
+        ("antigravity", "打开 Antigravity", "https://antigravity.google/"),
     ]
 
+    // quotaKind 识别标准窗口名，以及「模型池 + 窗口」的额度名（如 gemini 5-hour quota）。
+    static func quotaKind(_ name: String) -> String {
+        for kind in ["5-hour quota", "1-week quota", "1-month quota"] {
+            if name == kind || name.hasSuffix(" " + kind) { return kind }
+        }
+        return ""
+    }
+
+    static func poolLabel(_ name: String) -> String {
+        if name.hasPrefix("gemini ") { return "Gemini" }
+        if name.hasPrefix("claude ") { return "Claude/GPT" }
+        if name.hasPrefix("argon ") { return "Argon" }
+        return ""
+    }
+
     static func shortName(_ name: String) -> String {
-        switch name {
-        case "5-hour quota": return "5h"
-        case "1-week quota": return "周"
-        case "1-month quota": return "月"
+        let unit: String
+        switch quotaKind(name) {
+        case "5-hour quota": unit = "5h"
+        case "1-week quota": unit = "周"
+        case "1-month quota": unit = "月"
         default: return name
         }
+        let pool = poolLabel(name)
+        return pool.isEmpty ? unit : pool + " " + unit
     }
 
     static func sectionTitle(_ name: String) -> String {
-        switch name {
-        case "5-hour quota": return "5 小时额度"
-        case "1-week quota": return "每周额度"
-        case "1-month quota": return "月度额度"
-        case "reset-credits": return "重置卡"
-        case "addon-credits": return "加购额度"
-        case "subscription", "subscription-renewing": return "套餐剩余"
-        case "credits": return "Credits 余额"
-        default: return name
+        let pool = poolLabel(name)
+        let head = pool.isEmpty ? "" : pool + " "
+        switch quotaKind(name) {
+        case "5-hour quota": return head + "5 小时额度"
+        case "1-week quota": return head + "每周额度"
+        case "1-month quota": return head + "月度额度"
+        default:
+            switch name {
+            case "reset-credits": return "重置卡"
+            case "addon-credits": return "加购额度"
+            case "subscription", "subscription-renewing": return "套餐剩余"
+            case "credits": return "Credits 余额"
+            default: return name
+            }
         }
     }
 

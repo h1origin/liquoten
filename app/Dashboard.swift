@@ -198,6 +198,7 @@ enum Style {
         case "claudecode": return "sparkle"
         case "codex": return "chevron.left.forwardslash.chevron.right"
         case "qoder", "qodercn": return "q.circle.fill"
+        case "antigravity": return "sparkles"
         default: return "circle.grid.2x2"
         }
     }
@@ -209,6 +210,7 @@ enum Style {
         case "codex": return "ChatGPT Codex 订阅"
         case "qoder": return "Qoder（国际版）"
         case "qodercn": return "Qoder CN（国内版）"
+        case "antigravity": return "Antigravity 订阅"
         default: return provider
         }
     }
@@ -228,6 +230,7 @@ enum Style {
         case "claudecode": return "需要打开 Claude Code，使用时更新用量"
         case "codex": return "读取 Codex 本地记录，无需配置"
         case "qoder", "qodercn": return "用 API Key 查询 Credits 用量"
+        case "antigravity": return "读取本机 Antigravity 登录，无需 API Key"
         default: return ""
         }
     }
@@ -239,7 +242,7 @@ enum Style {
     }
 
     static func historyLabel(_ section: String) -> String {
-        switch section {
+        switch AppDelegate.quotaKind(section) {
         case "1-week quota": return "近 7 天"
         case "1-month quota": return "近 30 天"
         default: return "近 24 小时"
@@ -247,7 +250,7 @@ enum Style {
     }
 
     static func historyWindow(_ section: String) -> TimeInterval {
-        switch section {
+        switch AppDelegate.quotaKind(section) {
         case "1-week quota": return 7 * 86400
         case "1-month quota": return 30 * 86400
         default: return 86400
@@ -286,6 +289,9 @@ enum Style {
     static func friendlyError(_ provider: String, _ err: String) -> String {
         if err.contains("statusLine 配置为") {
             return "还没有数据，需要先开启 Claude Code 状态栏。"
+        }
+        if provider == "antigravity" && (err.contains("登录") || err.contains("凭据")) {
+            return "还没有可用的 Antigravity 登录。请先打开 Antigravity 或运行 agy 登录，然后再试。"
         }
         if err.contains("未配置阿里云 AccessKey") {
             return "还没有填写阿里云 AccessKey，请在服务页填写。"
@@ -414,8 +420,9 @@ struct SectionCard: View {
     }
 
     private var window: (start: Date, end: Date) {
-        let span: TimeInterval = section.name == "1-week quota" ? 7 * 86400 : 5 * 3600
-        if section.name == "1-month quota" {
+        let kind = AppDelegate.quotaKind(section.name)
+        let span: TimeInterval = kind == "1-week quota" ? 7 * 86400 : 5 * 3600
+        if kind == "1-month quota" {
             let cal = Calendar.current
             if let reset = section.resetAt, reset > now, let start = cal.date(byAdding: .month, value: -1, to: reset) {
                 return (start, reset)
@@ -426,7 +433,7 @@ struct SectionCard: View {
         if let reset = section.resetAt, reset > now {
             return (reset.addingTimeInterval(-span), reset)
         }
-        if section.name == "1-week quota" {
+        if kind == "1-week quota" {
             let today = Calendar.current.startOfDay(for: now)
             let start = today.addingTimeInterval(-6 * 86400)
             return (start, start.addingTimeInterval(span))
@@ -435,7 +442,7 @@ struct SectionCard: View {
     }
 
     private var chartLabel: String {
-        switch section.name {
+        switch AppDelegate.quotaKind(section.name) {
         case "5-hour quota":
             return window.start.formatted(date: .omitted, time: .shortened) + " 开始"
         case "1-week quota", "1-month quota":
@@ -447,7 +454,7 @@ struct SectionCard: View {
 
     @ViewBuilder private var chart: some View {
         let tint = Style.color(available: section.availablePct)
-        switch section.name {
+        switch AppDelegate.quotaKind(section.name) {
         case "5-hour quota":
             MinuteLine(points: points, start: window.start, end: window.end, now: now,
                        current: section.availablePct, color: tint)
@@ -542,7 +549,7 @@ struct ProviderHeader: View {
 
     private func resetLabel(_ name: String, _ reset: Date) -> String {
         let f = DateFormatter()
-        switch name {
+        switch AppDelegate.quotaKind(name) {
         case "5-hour quota":
             f.dateFormat = "HH:mm"
         case "1-week quota":

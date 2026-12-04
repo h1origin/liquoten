@@ -306,6 +306,15 @@ func TestAddonAndSubscriptionExpiryAlert(t *testing.T) {
 	if got := sectionName("subscription"); got != "套餐" {
 		t.Fatalf("sectionName(subscription) = %q", got)
 	}
+	if got := sectionName("gemini 5-hour quota"); got != "Gemini 5 小时额度" {
+		t.Fatalf("sectionName(gemini 5-hour) = %q", got)
+	}
+	if got := sectionName("claude 1-week quota"); got != "Claude/GPT 每周额度" {
+		t.Fatalf("sectionName(claude week) = %q", got)
+	}
+	if got := displayName("antigravity"); got != "Antigravity" {
+		t.Fatalf("displayName(antigravity) = %q", got)
+	}
 }
 
 func TestAddonRemainingPercentageAlertStillWorks(t *testing.T) {

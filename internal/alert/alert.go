@@ -363,11 +363,16 @@ func displayName(provider string) string {
 		return "Qoder"
 	case "qodercn":
 		return "Qoder CN"
+	case "antigravity":
+		return "Antigravity"
 	}
 	return provider
 }
 
 func sectionName(name string) string {
+	if label, ok := pooledSectionName(name); ok {
+		return label
+	}
 	switch name {
 	case "5-hour quota":
 		return "5 小时额度"
@@ -383,4 +388,26 @@ func sectionName(name string) string {
 		return "套餐"
 	}
 	return name + " "
+}
+
+func pooledSectionName(name string) (string, bool) {
+	var pool, kind string
+	switch {
+	case strings.HasPrefix(name, "gemini "):
+		pool, kind = "Gemini ", strings.TrimPrefix(name, "gemini ")
+	case strings.HasPrefix(name, "claude "):
+		pool, kind = "Claude/GPT ", strings.TrimPrefix(name, "claude ")
+	case strings.HasPrefix(name, "argon "):
+		pool, kind = "Argon ", strings.TrimPrefix(name, "argon ")
+	default:
+		return "", false
+	}
+	switch kind {
+	case "5-hour quota":
+		return pool + "5 小时额度", true
+	case "1-week quota":
+		return pool + "每周额度", true
+	default:
+		return "", false
+	}
 }
