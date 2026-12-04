@@ -28,8 +28,12 @@ const Name = "antigravity"
 
 const defaultTimeout = 20 * time.Second
 
+// pollInterval 是 daemon 成功查询后的间隔。失败时 daemon 改按全局间隔重试，
+// 手动刷新（RefreshNow / SIGUSR1）不受这个间隔限制。实际触发还有 ±10% 抖动。
+const pollInterval = 15 * time.Minute
+
 // cloudInterval 是应用关闭时重复请求 Cloud Code 的最短间隔。
-// 本机 language server 不受这个间隔限制。
+// 本机 language server 不受这个间隔限制。手动刷新会清掉这份缓存。
 const cloudInterval = 5 * time.Minute
 
 func init() {
@@ -80,6 +84,9 @@ func New(home string, opts providers.Options) *Provider {
 }
 
 func (p *Provider) Name() string { return Name }
+
+// PollInterval 成功时约每 15 分钟查一次。其它 provider 仍用全局间隔。
+func (p *Provider) PollInterval() time.Duration { return pollInterval }
 
 // RefreshNow 让下一次 Query 忽略 Cloud Code 缓存，并允许重新尝试续期。
 func (p *Provider) RefreshNow() {

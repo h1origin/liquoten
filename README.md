@@ -103,6 +103,7 @@ No API key. liquoten reuses the Google login that Antigravity or `agy` already s
 - **App open**: the daemon reads `~/.gemini/antigravity/daemon/hub_<port>.json` and asks the local language server for `RetrieveUserQuotaSummary`. That request stays on the machine. If the summary has no buckets, it falls back to `GetUserStatus`, which may only include the 5-hour pools.
 - **App closed**: when the keychain access token is still valid, liquoten calls Cloud Code `loadCodeAssist` (`ideType` `ANTIGRAVITY`) and then `retrieveUserQuotaSummary` on `daily-cloudcode-pa.googleapis.com`. An expired token is refreshed once by running `agy models` (output discarded) so the official client can renew its own keychain item. If that cannot run, open Antigravity or run `agy` and sign in again.
 - **On the card**: Gemini 5-hour and weekly windows, when the response includes those buckets. Claude/GPT and Argon pools are not shown. A weekly-only Gemini plan does not get an invented 5-hour bar. Session transcripts are not used: they have token counts, not remaining quota, and they miss other devices.
+- **How often**: about every 15 minutes, with the same ±10% jitter as other polls. A failed query retries on the global interval (about 1 minute). A manual refresh still runs immediately.
 
 ### Alibaba Cloud Bailian
 
@@ -183,7 +184,7 @@ Enter the key on the Services page. If it is rejected with `NotAuthorised`, gran
 <details>
 <summary><b>Numbers differ from the provider's console</b></summary>
 
-There can be up to one poll interval of delay. Claude Code data updates only while Claude Code is in use. Codex is corrected against the live data every 30 minutes. With Antigravity closed, Cloud Code is queried at most every 5 minutes; with it open, the local language server is queried on each poll.
+There can be up to one poll interval of delay. Claude Code data updates only while Claude Code is in use. Codex is corrected against the live data every 30 minutes. Antigravity is polled about every 15 minutes. With the app open, that poll reads the local language server. With it closed, that poll calls Cloud Code; a successful Cloud Code result is reused for 5 minutes, and a manual refresh still fetches immediately.
 </details>
 
 <details>

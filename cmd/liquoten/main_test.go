@@ -11,6 +11,7 @@ import (
 
 	"github.com/h1origin/liquoten/internal/config"
 	"github.com/h1origin/liquoten/internal/providers"
+	"github.com/h1origin/liquoten/internal/providers/antigravity"
 	"github.com/h1origin/liquoten/internal/store"
 )
 
@@ -204,6 +205,27 @@ func TestRefreshSignalAllowed(t *testing.T) {
 				t.Fatalf("refreshSignalAllowed = %v, want %v", got, c.want)
 			}
 		})
+	}
+}
+
+func TestAntigravityUsesFifteenMinuteInterval(t *testing.T) {
+	p := antigravity.New(t.TempDir(), providers.Options{})
+	base := time.Minute
+	if got := nextInterval(p, base, false); got != 15*time.Minute {
+		t.Fatalf("success interval = %v, want 15m", got)
+	}
+	if got := nextInterval(p, base, true); got != time.Minute {
+		t.Fatalf("failure interval = %v, want global 1m", got)
+	}
+	qoder, err := providers.New("qoder", providers.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := nextInterval(qoder, base, false); got != 30*time.Minute {
+		t.Fatalf("qoder interval = %v, want 30m", got)
+	}
+	if got := nextInterval(plainTestProvider{}, base, false); got != time.Minute {
+		t.Fatalf("plain interval = %v, want 1m", got)
 	}
 }
 

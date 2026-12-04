@@ -111,6 +111,7 @@ Claude Code 会把订阅用量传给 [statusLine](https://code.claude.com/docs/e
 - **应用开着**：daemon 读取 `~/.gemini/antigravity/daemon/hub_<port>.json`，向本机 language server 请求 `RetrieveUserQuotaSummary`。这个请求不出本机。摘要里没有额度桶时，再退到 `GetUserStatus`；这条回退通常只有 5 小时窗口，周窗口可能不全。
 - **应用关着**：钥匙串里的访问令牌还有效时，liquoten 先调用 Cloud Code 的 `loadCodeAssist`（`ideType` 为 `ANTIGRAVITY`）拿到项目，再向 `daily-cloudcode-pa.googleapis.com` 请求 `retrieveUserQuotaSummary`。令牌过期时，最多运行一次 `agy models`（输出直接丢弃），让官方客户端自己更新钥匙串。如果跑不了，请打开 Antigravity 或运行 `agy` 重新登录。
 - **卡片上显示什么**：Gemini 的 5 小时和每周窗口，接口返回了才显示。Claude/GPT 和 Argon 不显示。只有周额度的 Gemini 套餐不会被补一条假的 5 小时进度。会话 transcript 不参与计算：里面只有 token 计数，没有剩余额度，也看不到其他设备。
+- **查询频率**：大约每 15 分钟一次，和其它轮询一样带 ±10% 抖动。查询失败时按全局间隔（大约 1 分钟）重试。手动刷新仍然马上执行。
 
 ### 阿里云百炼
 
@@ -200,7 +201,7 @@ liquoten statusline                    # Claude Code 的 statusLine 命令
 - 最多有一个轮询间隔的延迟。
 - Claude Code 的数据只在使用时更新。
 - Codex 每 30 分钟至少用实时数据校正一次。
-- Antigravity 关着时，Cloud Code 最多每 5 分钟查一次；开着时，每轮轮询都读本机 language server。
+- Antigravity 大约每 15 分钟查一次。应用开着时，这一轮读本机 language server；关着时调用 Cloud Code。成功的 Cloud Code 结果会再用 5 分钟，手动刷新仍然马上重新查询。
 </details>
 
 <details>
