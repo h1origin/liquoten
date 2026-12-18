@@ -9,7 +9,9 @@
 //  1. Antigravity 或 agy 正在运行时，优先问本机 language server 的
 //     RetrieveUserQuotaSummary。端口和 CSRF 来自
 //     ~/.gemini/antigravity/daemon/hub_<port>.json，请求只发到回环地址。
-//     摘要为空时再退到 GetUserStatus（通常只有 5 小时窗口，周窗口可能不全）。
+//     同时存在多个活 hub 时，Antigravity.app 优先于 Gemini.app 的 agy --hub；
+//     同一档里选用较新的 hub 文件。摘要为空时再退到 GetUserStatus（通常只有
+//     5 小时窗口，周窗口可能不全）。
 //  2. 本机接口不可用（应用关着，或本地调用失败）时，用钥匙串里已有的访问令牌
 //     调用 Cloud Code：先 loadCodeAssist（ideType=ANTIGRAVITY）拿项目，再
 //     retrieveUserQuotaSummary。令牌过期时最多跑一次 `agy models` 让官方客户端
@@ -53,6 +55,10 @@ type Provider struct {
 	cloudEvery time.Duration
 	cloud      cloudClient
 	local      rpcClient
+	// pidAlive / pidCommand 供测试替换。为空时使用本机进程检查。
+	// 命令行读取失败只降低分类信心，不丢弃 hub。
+	pidAlive   func(pid int) bool
+	pidCommand func(pid int) (string, error)
 
 	cloudAt       time.Time
 	cloudSections []providers.Section
@@ -79,6 +85,8 @@ func New(home string, opts providers.Options) *Provider {
 		cloudEvery: cloudInterval,
 		cloud:      cloudClient{timeout: timeout},
 		local:      loopbackClient(),
+		pidAlive:   processAlive,
+		pidCommand: readProcessCommand,
 	}
 	return p
 }
